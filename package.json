@@ -11,7 +11,12 @@
     "lint": "eslint src/**/*.ts",
     "format": "prettier --write \"src/**/*.ts\"",
     "start": "node src/index.js",
-    "dev": "ts-node src/index.ts"
+    "dev": "ts-node src/index.ts",
+    "fetch-analytics": "ts-node src/cli/fetch-analytics.ts",
+    "generate-videos": "ts-node src/cli/generate-videos.ts",
+    "enhance-videos": "ts-node src/cli/enhance-videos.ts",
+    "generate-report": "ts-node src/cli/generate-report.ts",
+    "update-analytics": "ts-node src/cli/update-analytics.ts"
   },
   "keywords": [
     "music",
