@@ -39,6 +39,9 @@ describe('TikTokClient', () => {
       expect(result).toBeDefined();
       expect(result.trackId).toBe('track-123');
       expect(result.syncStatus).toBeDefined();
+    });
+  });
+
   describe('TikTok API Methods', () => {
     it('should have necessary methods', () => {
       expect(typeof client.getSyncStatus).toBe('function');
