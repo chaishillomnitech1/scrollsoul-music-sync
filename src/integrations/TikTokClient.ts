@@ -95,6 +95,30 @@ export class TikTokClient {
   }
 
   /**
+   * Upload a video to TikTok from a hosted URL
+   * Implements the TikTokUploadOptions shape declared at the bottom of
+   * this file (the interface predates the method; the publishers were
+   * written against it).
+   */
+  async uploadVideo(options: TikTokUploadOptions): Promise<string> {
+    try {
+      const response = await this.client.post('/videos/upload', {
+        video_url: options.videoUrl,
+        title: options.title,
+        description: options.description,
+        privacy_level: options.privacyLevel,
+        disable_comment: options.disableComment ?? false,
+        disable_duet: options.disableDuet ?? false,
+        disable_stitch: options.disableStitch ?? false,
+      });
+
+      return response.data.video_id;
+    } catch (error) {
+      throw new Error(`Failed to upload video to TikTok: ${error}`);
+    }
+  }
+
+  /**
    * Get music analytics from TikTok
    */
   async getMusicAnalytics(soundId: string): Promise<TikTokMusicAnalytics> {

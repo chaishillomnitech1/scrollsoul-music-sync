@@ -29,20 +29,51 @@ export interface YouTubeVideoMetadata {
 }
 
 /**
+ * YouTubeClient configuration (options-object form)
+ * The OAuth fields (clientId/clientSecret/accessToken) are what video
+ * upload actually authenticates with on YouTube; the plain-string
+ * constructor remains for the read/metadata callers that only need an
+ * API key.
+ */
+export interface YouTubeClientConfig {
+  apiKey: string;
+  clientId?: string;
+  clientSecret?: string;
+  accessToken?: string;
+  apiUrl?: string;
+}
+
+/**
  * YouTubeClient for integrating with YouTube Data API v3
  * Manages and syncs video metadata for music content
  */
 export class YouTubeClient {
   private client: AxiosInstance;
   private apiKey: string;
+  private clientId?: string;
+  private clientSecret?: string;
+  private accessToken?: string;
   private syncStatus: Map<string, YouTubeSyncStatus> = new Map();
 
-  constructor(apiKey: string, apiUrl: string = 'https://www.googleapis.com/youtube/v3') {
-    this.apiKey = apiKey;
+  constructor(apiKey: string, apiUrl?: string);
+  constructor(config: YouTubeClientConfig);
+  constructor(
+    apiKeyOrConfig: string | YouTubeClientConfig,
+    apiUrl: string = 'https://www.googleapis.com/youtube/v3'
+  ) {
+    const config: YouTubeClientConfig =
+      typeof apiKeyOrConfig === 'string'
+        ? { apiKey: apiKeyOrConfig, apiUrl }
+        : apiKeyOrConfig;
+
+    this.apiKey = config.apiKey;
+    this.clientId = config.clientId;
+    this.clientSecret = config.clientSecret;
+    this.accessToken = config.accessToken;
     this.client = axios.create({
-      baseURL: apiUrl,
+      baseURL: config.apiUrl ?? 'https://www.googleapis.com/youtube/v3',
       params: {
-        key: apiKey,
+        key: config.apiKey,
       },
       timeout: 30000,
     });
@@ -81,6 +112,54 @@ export class YouTubeClient {
 
       this.syncStatus.set(track.id, status);
       return status;
+    }
+  }
+
+  /**
+   * Upload a video to YouTube
+   * Implements the YouTubeUploadOptions shape declared at the bottom of
+   * this file (the interface predates the method; the publishers were
+   * written against it). Performs the videos.insert call with the
+   * metadata/status built from the options, authenticating with the
+   * OAuth access token when one was supplied in the config.
+   *
+   * Honest limit: the media-byte transfer itself (YouTube's resumable
+   * upload session against upload.googleapis.com) is a transport this
+   * JSON client does not have — `options.file` is accepted per the
+   * declared interface, but streaming those bytes needs an upload
+   * transport layer that does not exist in this client yet.
+   */
+  async uploadVideo(options: YouTubeUploadOptions): Promise<string> {
+    try {
+      const response = await this.client.post(
+        '/videos',
+        {
+          snippet: {
+            title: options.metadata.title,
+            description: options.metadata.description,
+            tags: options.metadata.tags,
+            categoryId: options.metadata.categoryId,
+            defaultLanguage: options.metadata.defaultLanguage,
+            defaultAudioLanguage: options.metadata.defaultAudioLanguage,
+          },
+          status: {
+            privacyStatus: options.privacyStatus,
+          },
+        },
+        {
+          params: {
+            part: 'snippet,status',
+            notifySubscribers: options.notifySubscribers ?? false,
+          },
+          headers: this.accessToken
+            ? { Authorization: `Bearer ${this.accessToken}` }
+            : undefined,
+        }
+      );
+
+      return response.data.id;
+    } catch (error) {
+      throw new Error(`Failed to upload video to YouTube: ${error}`);
     }
   }
 

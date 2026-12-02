@@ -26,11 +26,12 @@ export class TikTokPublisher {
   private client: TikTokClient;
 
   constructor(accessToken: string, clientKey: string, clientSecret: string) {
-    this.client = new TikTokClient({
-      accessToken,
-      clientKey,
-      clientSecret,
-    });
+    // TikTokClient's canonical credential model is a single bearer token
+    // (it sends `Authorization: Bearer <apiKey>`), so the access token is
+    // passed directly. clientKey/clientSecret remain part of this
+    // publisher's public signature for app-level auth flows; no client
+    // method consumes them today.
+    this.client = new TikTokClient(accessToken);
   }
 
   /**
