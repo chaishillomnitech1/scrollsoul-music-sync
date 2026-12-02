@@ -16,7 +16,11 @@
     "generate-videos": "ts-node src/cli/generate-videos.ts",
     "enhance-videos": "ts-node src/cli/enhance-videos.ts",
     "generate-report": "ts-node src/cli/generate-report.ts",
-    "update-analytics": "ts-node src/cli/update-analytics.ts"
+    "update-analytics": "ts-node src/cli/update-analytics.ts",
+    "boost-content": "ts-node src/cli/boost-content.ts",
+    "archive-low-performers": "ts-node src/cli/archive-low-performers.ts",
+    "update-strategy": "ts-node src/cli/update-strategy.ts",
+    "publish-all": "ts-node src/cli/publish-all.ts"
   },
   "keywords": [
     "music",
