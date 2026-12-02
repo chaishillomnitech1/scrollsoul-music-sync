@@ -3,7 +3,7 @@
  * Military-grade encryption and security infrastructure
  */
 
-export { RoseGoldEncryptionService, EncryptedData, EncryptedBlockchainData } from './RoseGoldEncryption';
+export { RoseGoldEncryptionService, EncryptedData, SecureChannel, EncryptedIPFSFile } from './RoseGoldEncryption';
 export { KeyManagementService, MasterKey, DataEncryptionKey } from './KeyManagementService';
 export { AuthService, SessionToken, MFAConfig, BiometricData } from './AuthService';
 export { AuthorizationService, Permission, Role, AccessRequest, Policy, ACL } from './AuthorizationService';
@@ -75,7 +75,7 @@ export class RoseGoldSecuritySuite {
    * Initialize security suite with custom configuration
    */
   static async initialize(config?: {
-    masterKey?: Buffer;
+    masterKey?: string;
     jwtSecret?: string;
   }): Promise<RoseGoldSecuritySuite> {
     const suite = new RoseGoldSecuritySuite();

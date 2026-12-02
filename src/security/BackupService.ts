@@ -1,4 +1,4 @@
-import { RoseGoldEncryptionService } from './RoseGoldEncryption';
+import { RoseGoldEncryptionService, EncryptedData } from './RoseGoldEncryption';
 
 /**
  * Backup metadata
@@ -31,8 +31,8 @@ export class BackupService {
   async createBackup(data: Buffer): Promise<Backup> {
     const id = `backup-${Date.now()}`;
     
-    // Encrypt data with backup-specific context
-    const encrypted = this.roseGoldEncryption.encryptStored(data, 'backup');
+    // Encrypt data (first-version authoritative API: streaming encrypt)
+    const encrypted = this.roseGoldEncryption.encryptStreamingData(data);
     
     // In production, upload to multiple regions
     const regions = await this.uploadToRegions(encrypted, id);
@@ -43,7 +43,7 @@ export class BackupService {
     const backup: Backup = {
       id,
       timestamp: Date.now(),
-      size: encrypted.encrypted.length,
+      size: Buffer.from(encrypted.encrypted, 'hex').length,
       regions,
       encrypted: true,
       verified,
@@ -59,7 +59,7 @@ export class BackupService {
    * Upload backup to multiple regions (simulated)
    */
   private async uploadToRegions(
-    encrypted: any,
+    encrypted: EncryptedData,
     backupId: string
   ): Promise<string[]> {
     // In production, upload to S3 in multiple regions
@@ -74,9 +74,9 @@ export class BackupService {
   /**
    * Test restore ability
    */
-  private async testRestore(encrypted: any, originalData: Buffer): Promise<boolean> {
+  private async testRestore(encrypted: EncryptedData, originalData: Buffer): Promise<boolean> {
     try {
-      const decrypted = this.roseGoldEncryption.decryptStored(encrypted, 'backup');
+      const decrypted = this.roseGoldEncryption.decryptStreamingData(encrypted);
       return decrypted.equals(originalData);
     } catch (error) {
       return false;
@@ -86,13 +86,12 @@ export class BackupService {
   /**
    * Serialize encrypted data for storage
    */
-  private serializeEncryptedData(encrypted: any): Buffer {
+  private serializeEncryptedData(encrypted: EncryptedData): Buffer {
     const json = JSON.stringify({
-      encrypted: encrypted.encrypted.toString('base64'),
-      iv: encrypted.iv.toString('base64'),
-      authTag: encrypted.authTag.toString('base64'),
+      encrypted: encrypted.encrypted,
+      iv: encrypted.iv,
+      authTag: encrypted.authTag,
       algorithm: encrypted.algorithm,
-      version: encrypted.version,
     });
     
     return Buffer.from(json, 'utf8');
@@ -101,15 +100,14 @@ export class BackupService {
   /**
    * Deserialize encrypted data
    */
-  private deserializeEncryptedData(data: Buffer): any {
+  private deserializeEncryptedData(data: Buffer): EncryptedData {
     const json = JSON.parse(data.toString('utf8'));
     
     return {
-      encrypted: Buffer.from(json.encrypted, 'base64'),
-      iv: Buffer.from(json.iv, 'base64'),
-      authTag: Buffer.from(json.authTag, 'base64'),
+      encrypted: json.encrypted,
+      iv: json.iv,
+      authTag: json.authTag,
       algorithm: json.algorithm,
-      version: json.version,
     };
   }
 
@@ -158,7 +156,7 @@ export class BackupService {
     
     // Deserialize and decrypt
     const encrypted = this.deserializeEncryptedData(encryptedData);
-    const decrypted = this.roseGoldEncryption.decryptStored(encrypted, 'backup');
+    const decrypted = this.roseGoldEncryption.decryptStreamingData(encrypted);
     
     return decrypted;
   }
