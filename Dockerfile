@@ -7,8 +7,12 @@ WORKDIR /app
 # Copy package files
 COPY package*.json ./
 
-# Install dependencies
-RUN npm ci --only=production && \
+# Install ALL dependencies. The build step below runs `npm run build` (tsc),
+# and typescript lives in devDependencies — a production-only install here
+# leaves the build without its compiler and kills the image build in
+# under a minute (run 46654656465, commit 63de3a7, step "Build and push
+# Docker image", 43s). Dev dependencies are pruned again after the build.
+RUN npm ci && \
     npm cache clean --force
 
 # Copy source code
@@ -16,6 +20,9 @@ COPY . .
 
 # Build TypeScript
 RUN npm run build
+
+# Drop devDependencies so the production stage copies a production-only tree
+RUN npm prune --omit=dev
 
 # Production stage
 FROM node:20-alpine
